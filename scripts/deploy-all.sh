@@ -34,7 +34,6 @@ npm run build
 echo ""
 echo "[3/4] Deploying infrastructure to AWS..."
 npx cdk deploy \
-  -c environment=$ENVIRONMENT \
   -c openaiApiKey=$OPENAI_API_KEY \
   --require-approval never
 
@@ -44,7 +43,7 @@ echo "[4/4] Deploying frontend..."
 
 # Get the backend API URL
 BACKEND_API_URL=$(aws cloudformation describe-stacks \
-  --stack-name SeeMenu-${ENVIRONMENT} \
+  --stack-name SeeMenu \
   --query "Stacks[0].Outputs[?OutputKey=='BackendApiUrl'].OutputValue" \
   --output text)
 
@@ -69,7 +68,7 @@ echo "Deployment Complete!"
 echo "================================="
 echo ""
 echo "Frontend URL: https://$(aws cloudformation describe-stacks \
-  --stack-name SeeMenu-${ENVIRONMENT} \
+  --stack-name SeeMenu \
   --query "Stacks[0].Outputs[?OutputKey=='FrontendUrl'].OutputValue" \
   --output text | cut -d'/' -f3)"
 echo "Backend API: $BACKEND_API_URL"

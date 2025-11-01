@@ -1,17 +1,33 @@
-// import * as cdk from 'aws-cdk-lib/core';
-// import { Template } from 'aws-cdk-lib/assertions';
-// import * as SeeMenuCdk from '../lib/see_menu_cdk-stack';
+import * as cdk from 'aws-cdk-lib';
+import { Template } from 'aws-cdk-lib/assertions';
+import * as SeeMenuCdk from '../lib/see_menu_cdk-stack';
 
-// example test. To run these tests, uncomment this file along with the
-// example resource in lib/see_menu_cdk-stack.ts
-test('SQS Queue Created', () => {
-//   const app = new cdk.App();
-//     // WHEN
-//   const stack = new SeeMenuCdk.SeeMenuCdkStack(app, 'MyTestStack');
-//     // THEN
-//   const template = Template.fromStack(stack);
+test('Lambda Function Created', () => {
+  const app = new cdk.App();
+  app.node.setContext('openaiApiKey', 'test-key');
 
-//   template.hasResourceProperties('AWS::SQS::Queue', {
-//     VisibilityTimeout: 300
-//   });
+  const stack = new SeeMenuCdk.SeeMenuCdkStack(app, 'TestStack');
+  const template = Template.fromStack(stack);
+
+  template.resourceCountIs('AWS::Lambda::Function', 1);
+});
+
+test('S3 Bucket Created', () => {
+  const app = new cdk.App();
+  app.node.setContext('openaiApiKey', 'test-key');
+
+  const stack = new SeeMenuCdk.SeeMenuCdkStack(app, 'TestStack');
+  const template = Template.fromStack(stack);
+
+  template.resourceCountIs('AWS::S3::Bucket', 1);
+});
+
+test('CloudFront Distribution Created', () => {
+  const app = new cdk.App();
+  app.node.setContext('openaiApiKey', 'test-key');
+
+  const stack = new SeeMenuCdk.SeeMenuCdkStack(app, 'TestStack');
+  const template = Template.fromStack(stack);
+
+  template.resourceCountIs('AWS::CloudFront::Distribution', 1);
 });
