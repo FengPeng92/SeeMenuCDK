@@ -4,7 +4,10 @@ import { SeeMenuCdkStack } from '../lib/see_menu_cdk-stack';
 
 const app = new cdk.App();
 
+// Get context variables
 const openaiApiKey = app.node.tryGetContext('openaiApiKey');
+const domainName = app.node.tryGetContext('domainName');
+const certificateArn = app.node.tryGetContext('certificateArn');
 
 new SeeMenuCdkStack(app, 'SeeMenuStack', {
   stackName: 'SeeMenu',
@@ -18,6 +21,8 @@ new SeeMenuCdkStack(app, 'SeeMenuStack', {
 
   // Custom props
   openaiApiKey: openaiApiKey,
+  domainName: domainName,
+  certificateArn: certificateArn,
 
   tags: {
     Project: 'SeeMenu',

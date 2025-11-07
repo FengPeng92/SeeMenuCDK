@@ -7,6 +7,9 @@ import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
+import * as route53 from 'aws-cdk-lib/aws-route53';
+import * as acm from 'aws-cdk-lib/aws-certificatemanager';
+import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as path from 'path';
 import { execSync } from 'child_process';
 
@@ -16,6 +19,18 @@ export interface SeeMenuCdkStackProps extends cdk.StackProps {
    * Example: cdk deploy -c openaiApiKey=sk-...
    */
   openaiApiKey?: string;
+
+  /**
+   * Domain name for the application
+   * Example: seemenuai.com
+   */
+  domainName?: string;
+
+  /**
+   * Certificate ARN for CloudFront (must be in us-east-1)
+   * Example: arn:aws:acm:us-east-1:123456789012:certificate/...
+   */
+  certificateArn?: string;
 }
 
 export class SeeMenuCdkStack extends cdk.Stack {
@@ -66,6 +81,28 @@ export class SeeMenuCdkStack extends cdk.Stack {
     openaiApiKeySecret.grantRead(backendLambda);
 
     // ============================================
+    // Custom Domain Setup (Optional)
+    // ============================================
+    let hostedZone: route53.IHostedZone | undefined;
+    let certificate: acm.ICertificate | undefined;
+
+    if (props?.domainName && props?.certificateArn) {
+      // Lookup hosted zone for the domain
+      hostedZone = route53.HostedZone.fromLookup(this, 'HostedZone', {
+        domainName: props.domainName,
+      });
+
+      // Reference the certificate (must be in us-east-1 for CloudFront)
+      certificate = acm.Certificate.fromCertificateArn(
+        this,
+        'Certificate',
+        props.certificateArn
+      );
+
+      console.log(`Custom domain configured: ${props.domainName}`);
+    }
+
+    // ============================================
     // API Gateway
     // ============================================
     const api = new apigateway.LambdaRestApi(this, 'BackendApi', {
@@ -109,6 +146,37 @@ export class SeeMenuCdkStack extends cdk.Stack {
       },
     });
 
+    // API Gateway Custom Domain (if configured)
+    if (hostedZone && certificate && props?.domainName) {
+      const apiDomainName = `api.${props.domainName}`;
+
+      // Create custom domain for API Gateway
+      const apiCustomDomain = new apigateway.DomainName(this, 'ApiCustomDomain', {
+        domainName: apiDomainName,
+        certificate: certificate,
+        securityPolicy: apigateway.SecurityPolicy.TLS_1_2,
+      });
+
+      // Map the API to the custom domain
+      apiCustomDomain.addBasePathMapping(api, {
+        basePath: '',
+      });
+
+      // Create Route 53 A record for API
+      new route53.ARecord(this, 'ApiAliasRecord', {
+        zone: hostedZone,
+        recordName: apiDomainName,
+        target: route53.RecordTarget.fromAlias(
+          new targets.ApiGatewayDomain(apiCustomDomain)
+        ),
+      });
+
+      new cdk.CfnOutput(this, 'ApiCustomDomainUrl', {
+        value: `https://${apiDomainName}`,
+        description: 'API Custom Domain URL',
+      });
+    }
+
     // ============================================
     // Frontend - S3 + CloudFront
     // ============================================
@@ -146,6 +214,11 @@ export class SeeMenuCdkStack extends cdk.Stack {
         },
       ],
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+      // Add custom domain if configured
+      domainNames: certificate && props?.domainName
+        ? [`www.${props.domainName}`, props.domainName]
+        : undefined,
+      certificate: certificate,
     });
 
     // ============================================
@@ -175,6 +248,32 @@ export class SeeMenuCdkStack extends cdk.Stack {
       distributionPaths: ['/*'],
       prune: true,
     });
+
+    // Create Route 53 records for frontend (if configured)
+    if (hostedZone && props?.domainName) {
+      // Create A record for www.domain.com -> CloudFront
+      new route53.ARecord(this, 'FrontendWwwAliasRecord', {
+        zone: hostedZone,
+        recordName: `www.${props.domainName}`,
+        target: route53.RecordTarget.fromAlias(
+          new targets.CloudFrontTarget(distribution)
+        ),
+      });
+
+      // Create A record for domain.com -> CloudFront (apex domain)
+      new route53.ARecord(this, 'FrontendApexAliasRecord', {
+        zone: hostedZone,
+        recordName: props.domainName,
+        target: route53.RecordTarget.fromAlias(
+          new targets.CloudFrontTarget(distribution)
+        ),
+      });
+
+      new cdk.CfnOutput(this, 'CustomDomainUrl', {
+        value: `https://www.${props.domainName}`,
+        description: 'Custom Domain URL',
+      });
+    }
 
     // ============================================
     // Outputs

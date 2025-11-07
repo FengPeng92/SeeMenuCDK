@@ -97,11 +97,14 @@ This script will:
 # Build CDK app
 npm run build
 
-# Deploy with OpenAI key (first time)
+# Deploy with OpenAI key (first time only)
 npx cdk deploy -c openaiApiKey=YOUR-OPENAI-API-KEY --require-approval never
 
-# Subsequent deployments (key already in Secrets Manager)
+# Subsequent deployments (key and domain already configured)
 npx cdk deploy --require-approval never
+
+# Note: Domain name and certificate are stored in cdk.json
+# No need to pass them on every deployment
 ```
 
 ### Step 4: Test Your Deployment
@@ -424,11 +427,7 @@ A: Yes! You can add DynamoDB (serverless) or RDS/Aurora whenever needed.
 A: For side projects and startups, yes. For business-critical applications requiring SLAs and <100ms response times, consider ECS/Fargate.
 
 **Q: How do I set up a custom domain?**
-A: Use Route 53 + ACM certificate. Add to CDK stack:
-```typescript
-import * as route53 from 'aws-cdk-lib/aws-route53';
-import * as acm from 'aws-cdk-lib/aws-certificatemanager';
-```
+A: See `CUSTOM_DOMAIN_SETUP.md` for detailed instructions. The domain configuration is stored in `cdk.json` so you don't need to pass it on every deployment.
 
 **Q: Can I use this for APIs other than Spring Boot?**
 A: Yes! Replace the Lambda code with any Java, Node.js, Python, Go, or .NET application.

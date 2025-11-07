@@ -17,6 +17,8 @@
     ]
   },
   "context": {
+    "domainName": "seemenuai.com",
+    "certificateArn": "arn:aws:acm:us-east-1:993399330820:certificate/85fb126a-c079-45c9-9604-fad357ba0618",
     "@aws-cdk/aws-signer:signingProfileNamePassedToCfn": true,
     "@aws-cdk/aws-ecs-patterns:secGroupsDisablesImplicitOpenListener": true,
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
